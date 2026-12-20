@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0e1420">
 <link rel="icon" type="image/x-icon" href="favicon.ico">
-<title>Partitions de piano</title>
+<title>Piano</title>
 <style>
 :root{
   --bg:#0e1420; --bar:#172033; --panel:#1b2640; --line:#2c3a57;
@@ -34,6 +34,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 #bar.hide{transform:translateY(-100%);opacity:0;pointer-events:none}
 body.scroll #bar{background:rgba(23,32,51,.5);border-bottom-color:transparent;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 body.scroll #bar button{background:rgba(38,50,79,.65)}
+body.scroll.playing .speed,body.scroll.playing #bFs,body.scroll.playing #bOpt{opacity:0;pointer-events:none}
 body.scroll #bar button.primary{background:rgba(227,192,122,.85)}
 #bar .grp{display:flex;align-items:center;gap:.35rem}
 #bar .grow{flex:1 1 8rem;min-width:0}
@@ -281,6 +282,10 @@ const stage = $('#stage'), pagesEl = $('#pages'), sc = $('#scroller'), bar = $('
 const GAP = 2, DETECT_W = 700, ALGO = 'v2', SAMPLES = 60;
 const fmtSec = s => (s < 10 ? s.toFixed(1) : String(Math.round(s))).replace('.', ',');
 const yieldUI = () => new Promise(r => setTimeout(r, 0));
+const withTimeout = (p, ms, what) => new Promise((ok, ko) => {
+  const t = setTimeout(() => ko(new Error('délai dépassé (' + what + ')')), ms);
+  p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); ko(e); });
+});
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 let toastTimer = 0;
@@ -376,7 +381,7 @@ function detectBox(img, w, h) {
 
 async function getPageObj(p) {
   if (!S.pages[p]) {
-    const pg = await S.doc.getPage(p);
+    const pg = await withTimeout(S.doc.getPage(p), 20000, 'lecture de la page ' + p);
     S.pages[p] = pg;
     const v = pg.getViewport({ scale: 1 });
     S.info[p] = { w: v.width, h: v.height };
@@ -392,7 +397,9 @@ async function measure(p) {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true, alpha: false });
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const rt = page.render({ canvasContext: ctx, viewport: vp });
+    try { await withTimeout(rt.promise, 12000, 'analyse de la page ' + p); }
+    catch (e) { try { rt.cancel(); } catch (_) {} throw e; }
     const box = detectBox(ctx.getImageData(0, 0, w, h), w, h);
     c.width = 0;
     return box;
@@ -621,6 +628,7 @@ function updateUI() {
   if (S.scroll) lbl = `${S.cur} / ${S.n}`;
   else { const sp = getSpread(S.cur); lbl = (sp.length > 1 ? `${sp[0]}-${sp[1]}` : sp[0]) + ` / ${S.n}`; }
   $('#pageLbl').textContent = lbl;
+  document.body.classList.toggle('playing', S.playing);
   $('#playUse').setAttribute('href', S.playing ? '#i-pause' : '#i-play');
   $('#speed').value = settings.speed;
   $('#speedLbl').textContent = speedText();
@@ -646,7 +654,6 @@ function saveHash() {
 }
 function goTo(p) {
   S.cur = clamp(p, 1, S.n); S.elapsed = 0;
-  if (S.ctrl && !S.scroll) { S.ctrl = false; applyCtrl(); }   // les commandes disparaissent au premier tour de page
   showPages(); updateUI(); saveHash();
 }
 function stepPage(dir) {
@@ -691,6 +698,7 @@ function setSpeed(v) {
 /* ---- Lecture automatique ---- */
 function startPlaying() {
   if (S.playing || !S.doc) return;
+  if (!S.scroll && S.ctrl) { S.ctrl = false; applyCtrl(); showPages(); }   // les commandes disparaissent au lancement
   if (S.scroll) {
     if (sc.scrollTop >= sc.scrollHeight - sc.clientHeight - 2) sc.scrollTop = 0;
     S.pos = sc.scrollTop;
@@ -706,7 +714,7 @@ function stopPlaying() {
   if (!S.playing) return;
   S.playing = false; cancelAnimationFrame(S.raf); S.raf = 0;
   $('#progress').style.width = '0';
-  releaseWake(); updateUI();
+  updateUI();
 }
 const togglePlay = () => S.playing ? stopPlaying() : startPlaying();
 function tick(now) {
@@ -728,11 +736,26 @@ function tick(now) {
 }
 
 /* ---- Veille d'écran ---- */
+let wakeBusy = false, wakeWarned = false;
 async function requestWake() {
-  try { if (navigator.wakeLock && !S.wake) { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); } } catch (e) {}
+  if (!S.doc || S.wake || wakeBusy) return;
+  if (!navigator.wakeLock) {
+    if (!wakeWarned) { wakeWarned = true; toast('Ce navigateur ne peut pas empêcher la mise en veille de l’écran.', 4500); }
+    return;
+  }
+  wakeBusy = true;
+  try {
+    const w = await navigator.wakeLock.request('screen');
+    if (!S.doc) w.release();
+    else { S.wake = w; w.addEventListener('release', () => { if (S.wake === w) S.wake = null; }); }
+  } catch (e) { /* refusé : nouvel essai au prochain geste */ }
+  wakeBusy = false;
 }
 function releaseWake() { try { if (S.wake) S.wake.release(); } catch (e) {} S.wake = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.doc && S.playing) requestWake(); });
+// le verrou est perdu quand l'onglet est masqué : on le reprend, et on réessaie à chaque geste
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWake(); });
+window.addEventListener('pointerdown', () => requestWake(), true);
+window.addEventListener('keydown', () => requestWake(), true);
 
 /* ---- Plein écran ---- */
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
@@ -747,7 +770,7 @@ let wasFs = false;
 function onFsChange() {
   const fs = !!fsElement();
   if (wasFs && !fs) showCtrl();      // Échap quitte le plein écran : les commandes réapparaissent
-  wasFs = fs; updateUI();
+  wasFs = fs; updateUI(); requestWake();
 }
 document.addEventListener('fullscreenchange', onFsChange);
 document.addEventListener('webkitfullscreenchange', onFsChange);
@@ -763,8 +786,8 @@ function run(act) {
   switch (act) {
     case 'play': togglePlay(); break;
     case 'first': goFirst(); break;
-    case 'next': stepPage(1); break;
-    case 'prev': stepPage(-1); break;
+    case 'next': S.scroll ? setSpeed(settings.speed + 1) : stepPage(1); break;
+    case 'prev': S.scroll ? setSpeed(settings.speed - 1) : stepPage(-1); break;
     case 'faster': setSpeed(settings.speed + 1); break;
     case 'slower': setSpeed(settings.speed - 1); break;
     case 'fullscreen': toggleFullscreen(); break;
@@ -807,9 +830,20 @@ window.addEventListener('keyup', e => {   // évite qu'un bouton ayant le focus 
    double toucher = afficher les commandes
    ===================================================================== */
 let down = null, tapTimer = 0, lastTap = null;
-stage.addEventListener('pointerdown', e => { if (e.button === 0 || e.pointerType !== 'mouse') down = { x: e.clientX, y: e.clientY }; });
+let edge = null;
+stage.addEventListener('pointerdown', e => {
+  if (e.button === 0 || e.pointerType !== 'mouse') down = { x: e.clientX, y: e.clientY };
+  edge = (e.pointerType !== 'mouse' && e.clientY < 60) ? { y: e.clientY } : null;
+});
+stage.addEventListener('pointermove', e => {      // tablette : glisser du haut vers le bas
+  if (edge && !S.ctrl && e.clientY - edge.y > 40) { edge = null; down = null; showCtrl(); }
+});
+document.addEventListener('pointermove', e => {   // PC : souris tout en haut de l'écran
+  if (S.doc && !S.ctrl && e.pointerType === 'mouse' && e.clientY <= 3) showCtrl();
+});
 stage.addEventListener('pointercancel', () => { down = null; });
 stage.addEventListener('pointerup', e => {
+  edge = null;
   if (!down) return;
   const d = down; down = null;
   if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
@@ -824,7 +858,8 @@ function onTap(x, y) {
   lastTap = { x, y, t: now };
   tapTimer = setTimeout(() => {
     lastTap = null;
-    stepPage(x < stage.getBoundingClientRect().width / 2 ? -1 : 1);
+    const dir = x < stage.getBoundingClientRect().width / 2 ? -1 : 1;
+    if (S.scroll) setSpeed(settings.speed + dir); else stepPage(dir);   // défilement : droite = accélérer, gauche = ralentir
   }, 300);
 }
 let wheelAt = 0;
@@ -893,21 +928,59 @@ $('#oRescan').onclick = async () => {
 /* =====================================================================
    Ouverture / fermeture d'une partition
    ===================================================================== */
+let openSeq = 0;
+// Télécharge tout le PDF d'abord (sans lecture partielle ni flux PDF.js, source de blocages)
+async function fetchPdf(url) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
+    const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      if (total) { const f = Math.min(0.99, got / total); showLoading(`Chargement… ${Math.round(f * 100)} %`, f * 0.3); }
+    }
+    const out = new Uint8Array(got); let o = 0;
+    for (const x of parts) { out.set(x, o); o += x.length; }
+    return out;
+  } finally { clearTimeout(t); }
+}
 async function openDoc(src, name, hashKey) {
   await closeDoc(false);
+  const seq = ++openSeq;
   showLoading('Chargement de la partition…', 0);
+  let task = null;
   try {
     if (!(await pdfReady)) throw new Error('La bibliothèque PDF.js n’a pas pu être chargée (connexion Internet requise, ou fichiers dans le dossier lib/).');
-    const task = pdfjsLib.getDocument(src);
-    task.onProgress = p => { if (p.total) showLoading(`Chargement… ${Math.round(p.loaded / p.total * 100)} %`, 0.3 * p.loaded / p.total); };
-    S.doc = await task.promise;
-    S.n = S.doc.numPages; S.name = name; S.hashKey = hashKey || '';
-    await analyse(false);
+    const data = src.data || await fetchPdf(src.url);
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (seq !== openSeq) return;
+      try {
+        if (attempt) {
+          showLoading(`Nouvelle tentative (${attempt + 1}/3)…`, 0);
+          try { if (task) await task.destroy(); } catch (_) {}
+          S.doc = null; S.pages = []; S.info = []; S.margins = [];
+        }
+        task = pdfjsLib.getDocument({ data: data.slice(0) });   // copie : PDF.js vide le tampon transmis
+        S.doc = await withTimeout(task.promise, 30000, 'ouverture du PDF');
+        S.n = S.doc.numPages; S.name = name; S.hashKey = hashKey || '';
+        await analyse(false);
+        lastErr = null; break;
+      } catch (e) { lastErr = e; console.warn('Tentative ' + (attempt + 1) + ' échouée', e); }
+    }
+    if (lastErr) throw lastErr;
+    if (seq !== openSeq) return;
     computeCrop();
     document.body.classList.remove('home');
     S.ctrl = true; S.cur = clamp(S.cur, 1, S.n);
-    hideLoading(); relayout(); saveHash();
+    hideLoading(); relayout(); saveHash(); requestWake();
   } catch (err) {
+    if (seq !== openSeq) return;
     console.error(err);
     S.doc = null; hideLoading(); showHome();
     const m = $('#homeMsg'); m.className = 'err';
@@ -915,7 +988,7 @@ async function openDoc(src, name, hashKey) {
   }
 }
 async function closeDoc(goHome) {
-  stopPlaying();
+  stopPlaying(); releaseWake();
   S.token++; S.gen++;
   if (S.io) { S.io.disconnect(); S.io = null; }
   pagesEl.replaceChildren(); sc.replaceChildren(); clearCache();
