@@ -1,5 +1,7 @@
 name: Mettre à jour la liste des partitions
 
+# Version pour un dépôt SHA-256 (fonctionne aussi avec un dépôt SHA-1).
+# actions/checkout n'est pas utilisé : il crée un dépôt SHA-1 et échoue sur un serveur SHA-256.
 # Se déclenche dès qu'un fichier est ajouté, modifié ou supprimé dans Partitions/
 # (sauf index.json lui-même), et peut aussi être lancé à la main depuis l'onglet Actions.
 on:
@@ -19,9 +21,25 @@ concurrency:
 jobs:
   index:
     runs-on: ubuntu-latest
+    env:
+      BRANCH: ${{ github.ref_name }}
+      DEPOT_URL: https://github.com/${{ github.repository }}.git
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Récupérer le dépôt
-        uses: actions/checkout@v4
+      - name: Récupérer le dépôt (SHA-1 ou SHA-256)
+        run: |
+          set -e
+          ENTETE="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          # le format de hachage du serveur se lit dans la longueur de l'identifiant de la branche
+          ID=$(git -c http.extraheader="$ENTETE" ls-remote "$DEPOT_URL" "refs/heads/$BRANCH" | cut -f1)
+          if [ -z "$ID" ]; then echo "Branche $BRANCH introuvable sur le dépôt."; exit 1; fi
+          if [ "${#ID}" -eq 64 ]; then FORMAT=sha256; else FORMAT=sha1; fi
+          echo "Format du dépôt : $FORMAT"
+          git init --object-format="$FORMAT" .
+          git remote add origin "$DEPOT_URL"
+          git config --local http.extraheader "$ENTETE"
+          git fetch --depth=1 origin "$BRANCH"
+          git checkout -B "$BRANCH" FETCH_HEAD
 
       - name: Générer Partitions/index.json
         run: |
@@ -54,6 +72,7 @@ jobs:
 
       - name: Enregistrer index.json s'il a changé
         run: |
+          set -e
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Partitions/index.json
@@ -61,5 +80,6 @@ jobs:
             echo "index.json est déjà à jour."
           else
             git commit -m "Mise à jour automatique de la liste des partitions"
-            git push
+            git pull --rebase origin "$BRANCH"
+            git push origin "HEAD:$BRANCH"
           fi
