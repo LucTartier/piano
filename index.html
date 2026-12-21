@@ -1,3 +1,4 @@
+<!-- Lecteur de partitions de piano — version 1.0 — généré le 2026-12-21 à 09:50 UTC -->
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -6,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0e1420">
 <link rel="icon" type="image/png" sizes="128x128" href="favicon.png">
-<title>2 Piano</title>
+<title>Partitions de piano</title>
 <style>
 :root{
   --bg:#0e1420; --bar:#172033; --panel:#1b2640; --line:#2c3a57;
@@ -37,6 +38,9 @@ body.scroll #bar button{background:rgba(38,50,79,.65)}
 body.scroll.playing .speed,body.scroll.playing #bFs,body.scroll.playing #bOpt{opacity:0;pointer-events:none}
 body.scroll.playing #bar{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
 body.scroll.playing #bar button{pointer-events:auto}
+body.mini #bar{background:transparent;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+body.mini #bar *{visibility:hidden}
+body.mini #bar #pageLbl{visibility:visible;pointer-events:auto;position:fixed;top:calc(.35rem + env(safe-area-inset-top,0px));right:.6rem;opacity:.6;background:rgba(23,32,51,.55)}
 body.scroll #bar button.primary{background:rgba(227,192,122,.85)}
 #bar .grp{display:flex;align-items:center;gap:.35rem}
 #bar .grow{flex:1 1 8rem;min-width:0}
@@ -65,11 +69,24 @@ body.scroll #stage{top:0;touch-action:auto}
 #home .sub{color:var(--mut);margin:0 0 1.25rem}
 #filter{width:100%;padding:.7rem .9rem;font:inherit;color:var(--fg);background:#121a2b;border:1px solid var(--line);border-radius:10px;margin-bottom:.75rem}
 #list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-#list li{border-bottom:1px solid var(--line)}
-#list button.item{width:100%;justify-content:space-between;text-align:left;background:transparent;border:0;border-radius:0;padding:.85rem .4rem;min-height:56px}
+#list li{border-bottom:1px solid var(--line);display:flex;align-items:center}
+#list button.item{flex:1;min-width:0;justify-content:space-between;text-align:left;background:transparent;border:0;border-radius:0;padding:.85rem .4rem;min-height:56px}
 #list button.item:hover{background:#17213a}
 #list .t{font-size:1.1rem}
 #list .m{color:var(--mut);font-size:.85rem;white-space:nowrap;margin-left:1rem}
+button.act{background:transparent;border:0;color:var(--mut);padding:.4rem;border-radius:10px}
+button.act:hover{color:var(--acc);background:#17213a}
+#list button.del:hover{color:#ff9a8a}
+.home-h{display:flex;align-items:center;gap:.6rem}
+#dlg{position:fixed;inset:0;z-index:70;background:rgba(6,9,16,.78);display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:1rem}
+#dlgBox{width:min(34rem,100%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:1rem 1.25rem 1.25rem}
+#dlgBox h2{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:1.4rem;margin:0 0 .5rem;font-weight:600}
+#dlgBox .dtxt{white-space:pre-line;color:var(--mut);margin:.3rem 0 .6rem}
+.dfield{display:block;margin:.6rem 0}
+.dfield span{display:block;color:var(--mut);font-size:.85rem;margin-bottom:.2rem}
+.dfield input{width:100%;padding:.6rem .8rem;font:inherit;color:var(--fg);background:#121a2b;border:1px solid var(--line);border-radius:10px}
+button.danger{background:#7a2a2a;border-color:#a54545}
+button.danger:hover{background:#8f3333}
 #homeMsg{color:var(--mut);margin:1rem 0}
 #homeMsg.err{color:#ffb4a8}
 .home-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.5rem}
@@ -122,13 +139,17 @@ body:not(.home) #home{display:none}
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.2"/></symbol>
   <symbol id="i-fs" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-fsx" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></symbol>
   <symbol id="i-opt" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></symbol>
 </svg>
 
 <!-- Accueil : liste des partitions -->
 <section id="home" aria-label="Choix de la partition">
   <div class="home-in">
-    <h1>Partitions</h1>
+    <h1 class="home-h">Partitions <button type="button" id="hUp" class="act" title="Envoyer une nouvelle partition dans le dépôt" aria-label="Envoyer une nouvelle partition"><svg class="i"><use href="#i-up"/></svg></button></h1>
+    <input id="upPick" type="file" accept="application/pdf,.pdf" hidden>
     <p class="sub">Choisissez une partition pour l’afficher sur le pupitre.</p>
     <input id="filter" type="search" placeholder="Rechercher une partition…" autocomplete="off" aria-label="Rechercher une partition" hidden>
     <ul id="list"></ul>
@@ -150,7 +171,7 @@ body:not(.home) #home{display:none}
     <button type="button" id="bPrev"><svg class="i"><use href="#i-prev"/></svg></button>
     <button type="button" id="bPlay" class="primary"><svg class="i"><use id="playUse" href="#i-play"/></svg></button>
     <button type="button" id="bNext"><svg class="i"><use href="#i-next"/></svg></button>
-    <span id="pageLbl" aria-live="polite"></span>
+    <button type="button" id="pageLbl" title="Masquer ou afficher les commandes" aria-live="polite"></button>
   </div>
   <label class="speed">Vitesse
     <input type="range" id="speed" min="1" max="20" step="1">
@@ -175,6 +196,7 @@ body:not(.home) #home{display:none}
   <div id="loadBar"><i></i></div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="dlg" hidden role="dialog" aria-modal="true"><div id="dlgBox"></div></div>
 
 <!-- Options -->
 <div id="opt" hidden role="dialog" aria-modal="true" aria-labelledby="optTitle">
@@ -318,7 +340,7 @@ const S = {
   landscape:false, scroll:false,
   ctrl:true,            // commandes visibles ?
   playing:false, elapsed:0, last:0, raf:0, pos:0,
-  token:0, gen:0, tops:[], io:null, scrollTick:0, wake:null
+  mini:false, token:0, gen:0, tops:[], io:null, scrollTick:0, wake:null
 };
 
 /* =====================================================================
@@ -602,8 +624,8 @@ sc.addEventListener('scroll', () => {
    ===================================================================== */
 function measureBar() { document.documentElement.style.setProperty('--barh', bar.offsetHeight + 'px'); }
 function applyCtrl() {
-  bar.classList.toggle('hide', !S.ctrl);
-  const top = (S.ctrl && !S.scroll) ? bar.offsetHeight : 0;
+  bar.classList.toggle('hide', !S.ctrl && !S.mini);
+  const top = (S.ctrl && !S.scroll && !S.mini) ? bar.offsetHeight : 0;
   document.documentElement.style.setProperty('--top', top + 'px');
 }
 function relayout() {
@@ -683,8 +705,17 @@ function goFirst() {
   else goTo(1);
 }
 function showCtrl() {
-  if (!S.doc || S.ctrl) return;
+  if (!S.doc) return;
+  if (S.mini) { setMini(false); return; }
+  if (S.ctrl) return;
   S.ctrl = true; applyCtrl(); relayout();
+}
+// Mode minimal : seul le numéro de page reste affiché, en semi-transparence
+function setMini(v) {
+  S.mini = v; if (!v) S.ctrl = true;
+  document.body.classList.toggle('mini', v);
+  applyCtrl();
+  if (!S.scroll) relayout();      // en défilement, rien ne change de taille : on ne touche pas à la position
 }
 
 /* ---- Vitesse ---- */
@@ -838,10 +869,10 @@ stage.addEventListener('pointerdown', e => {
   edge = (e.pointerType !== 'mouse' && e.clientY < 60) ? { y: e.clientY } : null;
 });
 stage.addEventListener('pointermove', e => {      // tablette : glisser du haut vers le bas
-  if (edge && !S.ctrl && e.clientY - edge.y > 40) { edge = null; down = null; showCtrl(); }
+  if (edge && !S.ctrl && !S.mini && e.clientY - edge.y > 40) { edge = null; down = null; showCtrl(); }
 });
 document.addEventListener('pointermove', e => {   // PC : souris tout en haut de l'écran
-  if (S.doc && !S.ctrl && e.pointerType === 'mouse' && e.clientY <= 3) showCtrl();
+  if (S.doc && !S.ctrl && !S.mini && e.pointerType === 'mouse' && e.clientY <= 3) showCtrl();
 });
 stage.addEventListener('pointercancel', () => { down = null; });
 stage.addEventListener('pointerup', e => {
@@ -880,6 +911,7 @@ $('#bFirst').onclick = goFirst;
 $('#bPrev').onclick = () => stepPage(-1);
 $('#bNext').onclick = () => stepPage(1);
 $('#bPlay').onclick = togglePlay;
+$('#pageLbl').onclick = () => setMini(!S.mini);
 $('#bFs').onclick = toggleFullscreen;
 $('#bOpt').onclick = openOptions;
 $('#speed').addEventListener('input', e => { settings.speed = +e.target.value; saveSettings(); $('#speedLbl').textContent = speedText(); });
@@ -991,6 +1023,7 @@ async function openDoc(src, name, hashKey) {
 }
 async function closeDoc(goHome) {
   stopPlaying(); releaseWake();
+  S.mini = false; document.body.classList.remove('mini');
   S.token++; S.gen++;
   if (S.io) { S.io.disconnect(); S.io = null; }
   pagesEl.replaceChildren(); sc.replaceChildren(); clearCache();
@@ -1023,8 +1056,14 @@ function renderList() {
     const t = document.createElement('span'); t.className = 't'; t.textContent = x.titre;
     const m = document.createElement('span'); m.className = 'm'; m.textContent = [x.dossier, fmtSize(x.taille)].filter(Boolean).join(' · ');
     b.append(t, m);
-    b.onclick = () => { S.cur = 1; openDoc({ url: 'Partitions/' + encPath(x.fichier) }, x.titre, x.fichier); };
-    li.append(b); ul.append(li);
+    b.onclick = () => { S.cur = 1; const l = LOCALDATA.get(x.fichier); openDoc(l ? { data: l } : { url: 'Partitions/' + encPath(x.fichier) }, x.titre, x.fichier); };
+    const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'act';
+    dl.title = 'Télécharger cette partition'; dl.setAttribute('aria-label', 'Télécharger ' + x.titre);
+    dl.innerHTML = '<svg class="i"><use href="#i-down"/></svg>'; dl.onclick = () => downloadPdf(x);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'act del';
+    del.title = 'Effacer cette partition du dépôt'; del.setAttribute('aria-label', 'Effacer ' + x.titre);
+    del.innerHTML = '<svg class="i"><use href="#i-trash"/></svg>'; del.onclick = () => deletePdf(x);
+    li.append(b, dl, del); ul.append(li);
   }
   const msg = $('#homeMsg');
   if (LIST.length && !items.length) { msg.className = ''; msg.textContent = 'Aucune partition ne correspond à la recherche.'; }
@@ -1054,6 +1093,207 @@ $('#filePick').onchange = async e => {
   S.cur = 1;
   openDoc({ data: new Uint8Array(await f.arrayBuffer()) }, f.name.replace(/\.pdf$/i, ''), '');
 };
+
+/* =====================================================================
+   Envoi, téléchargement et suppression de partitions (API GitHub)
+   ===================================================================== */
+const DKEY = 'partitions.depot.v1';
+let DEPOT = { repo: '', token: '' };
+try { Object.assign(DEPOT, JSON.parse(localStorage.getItem(DKEY) || '{}')); } catch (e) {}
+const saveDepot = () => { try { localStorage.setItem(DKEY, JSON.stringify(DEPOT)); } catch (e) {} };
+const LOCALDATA = new Map();     // PDF envoyés pendant cette session (le site met 1 à 2 minutes à se mettre à jour)
+
+function guessRepo() {
+  const h = location.hostname;
+  if (!h.endsWith('.github.io')) return '';
+  const seg = location.pathname.split('/').filter(Boolean)[0];
+  return h.split('.')[0] + '/' + (seg && !/\.html?$/i.test(seg) ? seg : h);
+}
+
+// Fenêtre de dialogue : renvoie { button, values } ; button vaut null si annulé
+function dialog({ title, text, fields = [], buttons }) {
+  return new Promise(res => {
+    const root = $('#dlg'), box = $('#dlgBox'), inputs = {};
+    box.replaceChildren();
+    const h = document.createElement('h2'); h.textContent = title; box.append(h);
+    if (text) { const p = document.createElement('p'); p.className = 'dtxt'; p.textContent = text; box.append(p); }
+    for (const f of fields) {
+      const l = document.createElement('label'); l.className = 'dfield';
+      const sp = document.createElement('span'); sp.textContent = f.label;
+      const i = document.createElement('input'); i.type = f.type || 'text'; i.value = f.value || ''; i.autocomplete = 'off';
+      if (f.placeholder) i.placeholder = f.placeholder;
+      inputs[f.id] = i; l.append(sp, i); box.append(l);
+    }
+    const row = document.createElement('div'); row.className = 'btns';
+    const done = v => {
+      root.hidden = true; root.onkeydown = null;
+      const values = {}; for (const k in inputs) values[k] = inputs[k].value;
+      res({ button: v, values });
+    };
+    for (const b of buttons) {
+      const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = b.label;
+      if (b.primary) bt.classList.add('primary'); if (b.danger) bt.classList.add('danger');
+      bt.onclick = () => done(b.value); row.append(bt);
+    }
+    box.append(row);
+    root.onkeydown = e => {
+      if (e.key === 'Escape') { e.preventDefault(); done(null); }
+      else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); const p = buttons.find(b => b.primary); if (p) done(p.value); }
+    };
+    root.hidden = false;
+    (box.querySelector('input') || box.querySelector('button.primary') || box.querySelector('button')).focus();
+  });
+}
+
+// Demande le dépôt et le jeton la première fois ; ils sont ensuite gardés dans ce navigateur
+async function ensureDepot() {
+  if (DEPOT.token && DEPOT.repo) return true;
+  const r = await dialog({
+    title: 'Accès au dépôt GitHub',
+    text: 'Pour envoyer ou effacer des partitions, le site a besoin d’un jeton GitHub limité à ce dépôt, avec la permission « Contents » en lecture et écriture (GitHub → Settings → Developer settings → Fine-grained tokens).\nLe jeton est conservé uniquement dans ce navigateur.',
+    fields: [
+      { id: 'repo', label: 'Dépôt (propriétaire/nom)', value: DEPOT.repo || guessRepo(), placeholder: 'moncompte/mondepot' },
+      { id: 'token', label: 'Jeton d’accès (token)', type: 'password', value: DEPOT.token || '' }
+    ],
+    buttons: [{ label: 'Enregistrer', value: 'ok', primary: true }, { label: 'Annuler', value: null }]
+  });
+  if (!r.button) return false;
+  const repo = r.values.repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '');
+  const token = r.values.token.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { toast('Dépôt ou jeton invalide.', 3000); return false; }
+  DEPOT = { repo, token }; saveDepot();
+  return true;
+}
+
+async function gh(method, path, body) {
+  const r = await fetch('https://api.github.com' + path, {
+    method,
+    headers: Object.assign({ 'Authorization': 'Bearer ' + DEPOT.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+      body ? { 'Content-Type': 'application/json' } : {}),
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok) { const e = new Error((j && j.message) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+const getBranch = async () => (await gh('GET', '/repos/' + DEPOT.repo)).default_branch;
+async function listDir(dir, branch) {
+  try {
+    const j = await gh('GET', `/repos/${DEPOT.repo}/contents/${encPath(dir)}?ref=${encodeURIComponent(branch)}`);
+    return Array.isArray(j) ? j : [];
+  } catch (e) { if (e.status === 404) return []; throw e; }
+}
+const contentsPath = f => `/repos/${DEPOT.repo}/contents/Partitions/${encPath(f)}`;
+function toB64(u8) {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function apiError(e) {
+  let m;
+  if (e.status === 401) { DEPOT.token = ''; saveDepot(); m = 'Jeton refusé ou expiré : il a été oublié. Réessayez avec un nouveau jeton.'; }
+  else if (e.status === 403) m = 'Accès refusé : le jeton doit avoir la permission « Contents » en lecture et écriture sur ce dépôt (ou la limite d’appels GitHub est atteinte).';
+  else if (e.status === 404) { DEPOT.repo = ''; saveDepot(); m = 'Dépôt introuvable : vérifiez le nom (propriétaire/nom) et que le jeton a accès à ce dépôt. Il vous sera redemandé.'; }
+  else if (e.status === 409 || e.status === 422) m = 'GitHub a refusé l’opération (' + e.message + '). Réessayez.';
+  else m = 'Échec : ' + (e && e.message ? e.message : e);
+  const h = $('#homeMsg'); h.className = 'err'; h.textContent = m; toast(m, 6000);
+}
+function homeInfo(txt) { const h = $('#homeMsg'); h.className = ''; h.textContent = txt; }
+
+// ---- Envoi d'une nouvelle partition
+$('#hUp').onclick = async () => { if (await ensureDepot()) $('#upPick').click(); };
+$('#upPick').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) await uploadFile(f); };
+async function uploadFile(file) {
+  try {
+    if (!/\.pdf$/i.test(file.name)) { toast('Choisissez un fichier PDF.', 3000); return; }
+    showLoading('Vérification du dépôt…', 0.05);
+    const branch = await getBranch();
+    let name = file.name.replace(/[\\/]/g, '_'), sha = null;
+    const entries = await listDir('Partitions', branch);
+    for (;;) {
+      const ex = entries.find(en => en.type === 'file' && en.name === name);
+      if (!ex) { sha = null; break; }
+      hideLoading();
+      const r = await dialog({
+        title: 'Ce fichier existe déjà',
+        text: `Un fichier « ${name} » est déjà présent dans le dépôt.`,
+        buttons: [{ label: 'Remplacer le fichier en ligne', value: 'replace', primary: true }, { label: 'Changer le nom', value: 'rename' }, { label: 'Annuler', value: null }]
+      });
+      if (!r.button) return;
+      if (r.button === 'replace') { sha = ex.sha; break; }
+      const r2 = await dialog({
+        title: 'Nouveau nom',
+        fields: [{ id: 'n', label: 'Nom du fichier', value: name.replace(/\.pdf$/i, ' (2).pdf') }],
+        buttons: [{ label: 'Utiliser ce nom', value: 'ok', primary: true }, { label: 'Annuler', value: null }]
+      });
+      if (!r2.button) return;
+      let n = r2.values.n.trim().replace(/[\\/]/g, '_');
+      if (!n) continue;
+      if (!/\.pdf$/i.test(n)) n += '.pdf';
+      name = n;
+      showLoading('Vérification du dépôt…', 0.05);
+    }
+    showLoading('Envoi en cours…', 0.3);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    await gh('PUT', contentsPath(name), Object.assign(
+      { message: (sha ? 'Remplacement' : 'Ajout') + ' de la partition ' + name, content: toB64(bytes), branch },
+      sha ? { sha } : {}));
+    hideLoading();
+    LOCALDATA.set(name, bytes);
+    const entry = { fichier: name, titre: name.replace(/\.pdf$/i, ''), taille: bytes.length, dossier: '' };
+    const i = LIST.findIndex(x => x.fichier === name);
+    if (i >= 0) LIST[i] = entry; else LIST.push(entry);
+    LIST.sort((a, b) => a.titre.localeCompare(b.titre, 'fr', { numeric: true, sensitivity: 'base' }));
+    $('#filter').hidden = LIST.length < 8;
+    renderList();
+    homeInfo(`« ${name} » est envoyée. La liste en ligne sera à jour dans 1 à 2 minutes (le temps que GitHub republie le site).`);
+  } catch (e) { hideLoading(); apiError(e); }
+}
+
+// ---- Téléchargement (depuis le site, sans jeton ; à défaut via l'API si un jeton est enregistré)
+async function downloadPdf(x) {
+  try {
+    let blob;
+    const local = LOCALDATA.get(x.fichier);
+    if (local) blob = new Blob([local], { type: 'application/pdf' });
+    else {
+      let r = await fetch('Partitions/' + encPath(x.fichier));
+      if (!r.ok && DEPOT.token && DEPOT.repo) {
+        r = await fetch('https://api.github.com' + contentsPath(x.fichier), { headers: { 'Authorization': 'Bearer ' + DEPOT.token, 'Accept': 'application/vnd.github.raw' } });
+      }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      blob = new Blob([await r.blob()], { type: 'application/pdf' });
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = x.fichier.split('/').pop();
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+  } catch (e) { const h = $('#homeMsg'); h.className = 'err'; h.textContent = 'Téléchargement impossible : ' + e.message; toast('Téléchargement impossible.', 3000); }
+}
+
+// ---- Suppression du dépôt
+async function deletePdf(x) {
+  if (!(await ensureDepot())) return;
+  const r = await dialog({
+    title: 'Effacer cette partition ?',
+    text: `« ${x.fichier} » sera supprimée du dépôt GitHub, donc du site.\nElle restera récupérable dans l’historique git du dépôt.`,
+    buttons: [{ label: 'Effacer', value: 'del', danger: true }, { label: 'Annuler', value: null, primary: true }]
+  });
+  if (!r.button) return;
+  try {
+    showLoading('Suppression en cours…', 0.3);
+    const branch = await getBranch();
+    const dir = 'Partitions' + (x.dossier ? '/' + x.dossier : '');
+    const ex = (await listDir(dir, branch)).find(en => en.type === 'file' && en.name === x.fichier.split('/').pop());
+    if (!ex) throw Object.assign(new Error('ce fichier n’est plus dans le dépôt'), { status: 410 });
+    await gh('DELETE', contentsPath(x.fichier), { message: 'Suppression de la partition ' + x.fichier, sha: ex.sha, branch });
+    hideLoading();
+    LIST = LIST.filter(y => y.fichier !== x.fichier); LOCALDATA.delete(x.fichier);
+    $('#filter').hidden = LIST.length < 8;
+    renderList();
+    homeInfo(LIST.length ? `« ${x.titre} » est effacée. La liste en ligne sera à jour dans 1 à 2 minutes.` : 'Aucune partition dans le dossier Partitions pour le moment.');
+  } catch (e) { hideLoading(); apiError(e); }
+}
 
 /* =====================================================================
    Démarrage
