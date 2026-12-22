@@ -47,11 +47,12 @@ jobs:
           import json, os
 
           racine = 'Partitions'
+          extensions = ('.pdf', '.jpg', '.jpeg', '.png', '.webp')
           fichiers = []
           for dossier, sous_dossiers, noms in os.walk(racine):
               sous_dossiers.sort()
               for nom in noms:
-                  if not nom.lower().endswith('.pdf'):
+                  if not nom.lower().endswith(extensions):
                       continue
                   chemin = os.path.join(dossier, nom)
                   rel = os.path.relpath(chemin, racine).replace(os.sep, '/')
