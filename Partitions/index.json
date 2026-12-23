@@ -1,5 +1,10 @@
 [
   {
+    "fichier": "Beethoven_SonateAuClairDeLune.pdf",
+    "titre": "Beethoven_SonateAuClairDeLune",
+    "taille": 441248
+  },
+  {
     "fichier": "Orgue/Bach_Toccata_Dminor horizontal.pdf",
     "titre": "Bach_Toccata_Dminor horizontal",
     "taille": 245096
@@ -13,11 +18,6 @@
     "fichier": "Orgue/Clerambault_Premier Livre d'Orgue.pdf",
     "titre": "Clerambault_Premier Livre d'Orgue",
     "taille": 1174034
-  },
-  {
-    "fichier": "SonateAuClairDeLune_Beethoven.pdf",
-    "titre": "SonateAuClairDeLune_Beethoven",
-    "taille": 441248
   },
   {
     "fichier": "Yann Tiersen - Amelie (Book).pdf",
