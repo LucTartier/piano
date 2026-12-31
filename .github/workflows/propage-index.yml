@@ -10,6 +10,7 @@ on:
       - 'index.html'
       - 'help.html'
       - 'lib/**'
+      - 'ServiceWorker.js'
   workflow_dispatch:
 
 permissions:
@@ -72,7 +73,7 @@ jobs:
           echo "::group::Dépôt source $GITHUB_REPOSITORY"
           recupere "$BASE/$GITHUB_REPOSITORY.git" /tmp/source "$GH_TOKEN" || { echo "::error::Impossible de récupérer le dépôt source."; exit 1; }
           echo "::endgroup::"
-          FICHIERS="index.html help.html"
+          FICHIERS="index.html help.html ServiceWorker.js"
           for f in $FICHIERS; do
             [ -f "/tmp/source/$f" ] || { echo "::error::$f est absent du dépôt source."; exit 1; }
           done
