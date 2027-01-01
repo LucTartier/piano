@@ -1,5 +1,10 @@
 [
   {
+    "fichier": "A jouer/Beethoven_SonateAuClairDeLune.pdf",
+    "titre": "Beethoven_SonateAuClairDeLune",
+    "taille": 442388
+  },
+  {
     "fichier": "A jouer/Brahms-Waltzer-Op.-39-No.-15-A-Major.pdf",
     "titre": "Brahms-Waltzer-Op.-39-No.-15-A-Major",
     "taille": 61650
@@ -8,11 +13,6 @@
     "fichier": "Bach klavierbuechleinfuerannamagdalenabach1722.pdf",
     "titre": "Bach klavierbuechleinfuerannamagdalenabach1722",
     "taille": 3235494
-  },
-  {
-    "fichier": "Beethoven_SonateAuClairDeLune.pdf",
-    "titre": "Beethoven_SonateAuClairDeLune",
-    "taille": 442388
   },
   {
     "fichier": "Extraits/Beethoven_SonateAuClairDeLune (extrait).pdf",
