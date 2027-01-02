@@ -4,11 +4,16 @@
     "url": "https://www.free-scores.com/"
   },
   {
-    "nom": "Clarinetsheetmusic",
-    "url": "http://clarinetsheetmusic.net/"
-  },
-  {
     "nom": "Musescore",
     "url": "https://musescore.com/user/35191940/scores/15747541"
+  },
+  {
+    "nom": "Clarinette",
+    "items": [
+      {
+        "nom": "Clarinetsheetmusic",
+        "url": "http://clarinetsheetmusic.net/"
+      }
+    ]
   }
 ]
