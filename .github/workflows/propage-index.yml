@@ -11,7 +11,6 @@ on:
       - 'help.html'
       - 'lib/**'
       - 'ServiceWorker.js'
-      - 'sites.json'
   workflow_dispatch:
 
 permissions:
@@ -94,7 +93,6 @@ jobs:
             for f in $FICHIERS; do cp "/tmp/source/$f" "$dir/$f"; done
             mkdir -p "$dir/lib"; cp -R /tmp/source/lib/. "$dir/lib/"
             git -C "$dir" add -f $FICHIERS lib
-            if [ -f /tmp/source/sites.json ]; then cp /tmp/source/sites.json "$dir/"; git -C "$dir" add -f sites.json; fi
             if git -C "$dir" diff --cached --quiet; then
               echo "Les fichiers sont déjà à jour."; INCHANGES=$((INCHANGES + 1))
             else
