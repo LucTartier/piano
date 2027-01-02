@@ -15,11 +15,6 @@
     "taille": 3235494
   },
   {
-    "fichier": "Debussy_Claude-clair_de_Lune.pdf",
-    "titre": "Debussy_Claude-clair_de_Lune",
-    "taille": 84282
-  },
-  {
     "fichier": "Extraits/Beethoven_SonateAuClairDeLune (extrait).pdf",
     "titre": "Beethoven_SonateAuClairDeLune (extrait)",
     "taille": 98421
@@ -43,6 +38,11 @@
     "fichier": "Fibich_Zdenek-Poem_r.jpg",
     "titre": "Fibich_Zdenek-Poem_r",
     "taille": 309998
+  },
+  {
+    "fichier": "Joli/Debussy_Claude-clair_de_Lune.pdf",
+    "titre": "Debussy_Claude-clair_de_Lune",
+    "taille": 84282
   },
   {
     "fichier": "Orgue/Bach_Toccata_Dminor horizontal.pdf",
